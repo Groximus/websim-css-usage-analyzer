@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>CSS Usage Analyzer</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="app">
+      <div class="panes">
+        <div class="pane">
+          <div class="pane-header">CSS</div>
+          <textarea
+            id="css-input"
+            spellcheck="false"
+            placeholder="Paste CSS here"
+          ></textarea>
+        </div>
+        <div class="pane">
+          <div class="pane-header">HTML</div>
+          <textarea
+            id="html-input"
+            spellcheck="false"
+            placeholder="Paste HTML here"
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="analyze-btn">Analyze</button>
+      </div>
+
+      <div class="result-section">
+        <div class="pane-header">Applied CSS</div>
+        <textarea
+          id="result-output"
+          spellcheck="false"
+          placeholder="Applied CSS will appear here"
+        ></textarea>
+        <button id="copy-btn">Copy</button>
+      </div>
+    </div>
+
+    <!-- Hidden iframe used for analysis -->
+    <iframe id="analysis-frame" sandbox="allow-same-origin" class="hidden-iframe"></iframe>
+
+    <script type="module" src="./main.js"></script>
+  <script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
