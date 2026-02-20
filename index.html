@@ -236,7 +236,7 @@
         return doc;
       }
 
-      function analyzeCssUsage(cssText, htmlText) {
+      async function analyzeCssUsage(cssText, htmlText) {
         const iframeDoc = getIframeDocument();
 
         // Reset iframe content
@@ -256,6 +256,9 @@
         const styleEl = iframeDoc.createElement("style");
         styleEl.textContent = cssText || "";
         head.appendChild(styleEl);
+
+        // Wait for next frame to ensure DOM and CSSOM are ready
+        await new Promise(resolve => requestAnimationFrame(resolve));
 
         const usedRules = [];
 
@@ -369,11 +372,19 @@
         const resultOutput = document.getElementById("result-output");
         const copyBtn = document.getElementById("copy-btn");
 
-        analyzeBtn.addEventListener("click", () => {
+        analyzeBtn.addEventListener("click", async () => {
           const cssText = cssInput.value;
           const htmlText = htmlInput.value;
-          const result = analyzeCssUsage(cssText, htmlText);
-          resultOutput.value = result || "/* No applied CSS rules detected */";
+          analyzeBtn.disabled = true;
+          analyzeBtn.textContent = "Analyzing...";
+          
+          try {
+            const result = await analyzeCssUsage(cssText, htmlText);
+            resultOutput.value = result || "/* No applied CSS rules detected */";
+          } finally {
+            analyzeBtn.disabled = false;
+            analyzeBtn.textContent = "Analyze";
+          }
         });
 
         copyBtn.addEventListener("click", async () => {
