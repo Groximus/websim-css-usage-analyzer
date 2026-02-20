@@ -323,6 +323,18 @@
           try {
             const matches = doc.querySelectorAll(sel);
             if (matches && matches.length > 0) return true;
+
+            // Consider very general selectors as applied when the document exists,
+            // so that global styles participate in the cascade even if no specific
+            // element match is detected by querySelectorAll in this context.
+            if (
+              sel === "*" ||
+              sel === "html" ||
+              sel === "body" ||
+              sel === ":root"
+            ) {
+              if (doc.documentElement) return true;
+            }
           } catch (e) {
             // Invalid selector; ignore
             continue;
