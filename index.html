@@ -129,6 +129,18 @@
         background: #444;
       }
 
+      #progress {
+        font-size: 11px;
+        color: #888;
+        padding: 4px 8px;
+        text-align: center;
+        display: none;
+      }
+
+      #progress.visible {
+        display: block;
+      }
+
       .result-section {
         display: flex;
         flex-direction: column;
@@ -200,6 +212,7 @@
       <div class="controls">
         <button id="analyze-btn">Analyze</button>
       </div>
+      <div id="progress"></div>
 
       <div class="result-section">
         <div class="pane-header">Applied CSS</div>
@@ -236,7 +249,7 @@
         return doc;
       }
 
-      async function analyzeCssUsage(cssText, htmlText) {
+      async function analyzeCssUsage(cssText, htmlText, onProgress) {
         const iframeDoc = getIframeDocument();
 
         // Reset iframe content
@@ -269,43 +282,65 @@
           const rules = sheet.cssRules || sheet.rules;
           if (!rules) return "";
 
-          for (let i = 0; i < rules.length; i++) {
-            const rule = rules[i];
+          const totalRules = rules.length;
+          const BATCH_SIZE = 100; // Process 100 rules at a time
 
-            // Handle nested rules (e.g., @media, @supports)
-            if (
-              rule.type === CSSRule.MEDIA_RULE ||
-              rule.type === CSSRule.SUPPORTS_RULE
-            ) {
-              const nestedUsed = [];
-              const nestedRules = rule.cssRules || rule.rules;
+          for (let i = 0; i < totalRules; i += BATCH_SIZE) {
+            const end = Math.min(i + BATCH_SIZE, totalRules);
+            
+            // Update progress
+            if (onProgress) {
+              onProgress(i, totalRules);
+            }
 
-              for (let j = 0; j < nestedRules.length; j++) {
-                const nestedRule = nestedRules[j];
-                if (nestedRule.type === CSSRule.STYLE_RULE) {
-                  if (styleRuleUsed(iframeDoc, nestedRule)) {
-                    nestedUsed.push(nestedRule.cssText);
+            // Process batch
+            for (let j = i; j < end; j++) {
+              const rule = rules[j];
+
+              // Handle nested rules (e.g., @media, @supports)
+              if (
+                rule.type === CSSRule.MEDIA_RULE ||
+                rule.type === CSSRule.SUPPORTS_RULE
+              ) {
+                const nestedUsed = [];
+                const nestedRules = rule.cssRules || rule.rules;
+
+                for (let k = 0; k < nestedRules.length; k++) {
+                  const nestedRule = nestedRules[k];
+                  if (nestedRule.type === CSSRule.STYLE_RULE) {
+                    if (styleRuleUsed(iframeDoc, nestedRule)) {
+                      nestedUsed.push(nestedRule.cssText);
+                    }
                   }
                 }
+
+                if (nestedUsed.length) {
+                  usedRules.push(
+                    `@${rule.name || "media"} ${rule.conditionText} {\n  ${nestedUsed
+                      .join("\n  ")
+                      .replace(/\n/g, "\n  ")}\n}`
+                  );
+                }
+
+                continue;
               }
 
-              if (nestedUsed.length) {
-                usedRules.push(
-                  `@${rule.name || "media"} ${rule.conditionText} {\n  ${nestedUsed
-                    .join("\n  ")
-                    .replace(/\n/g, "\n  ")}\n}`
-                );
+              // Regular style rule
+              if (rule.type === CSSRule.STYLE_RULE) {
+                if (styleRuleUsed(iframeDoc, rule)) {
+                  usedRules.push(rule.cssText);
+                }
               }
-
-              continue;
             }
 
-            // Regular style rule
-            if (rule.type === CSSRule.STYLE_RULE) {
-              if (styleRuleUsed(iframeDoc, rule)) {
-                usedRules.push(rule.cssText);
-              }
+            // Yield control back to browser between batches
+            if (end < totalRules) {
+              await new Promise(resolve => setTimeout(resolve, 0));
             }
+          }
+
+          if (onProgress) {
+            onProgress(totalRules, totalRules);
           }
         } catch (e) {
           console.error("Error analyzing CSS usage:", e);
@@ -409,15 +444,27 @@ body {
   <p>Welcome to the CSS analyzer.</p>
 </div>`;
 
+        const progressEl = document.getElementById("progress");
+
         analyzeBtn.addEventListener("click", async () => {
           const cssText = cssInput.value;
           const htmlText = htmlInput.value;
           analyzeBtn.disabled = true;
           analyzeBtn.textContent = "Analyzing...";
+          progressEl.classList.add("visible");
           
           try {
-            const result = await analyzeCssUsage(cssText, htmlText);
+            const result = await analyzeCssUsage(cssText, htmlText, (current, total) => {
+              const percent = Math.round((current / total) * 100);
+              progressEl.textContent = `Processing: ${percent}% (${current}/${total} rules)`;
+            });
             resultOutput.value = result || "/* No applied CSS rules detected */";
+            progressEl.textContent = "Analysis complete!";
+            setTimeout(() => progressEl.classList.remove("visible"), 2000);
+          } catch (e) {
+            progressEl.textContent = "Analysis failed";
+            setTimeout(() => progressEl.classList.remove("visible"), 2000);
+            throw e;
           } finally {
             analyzeBtn.disabled = false;
             analyzeBtn.textContent = "Analyze";
@@ -440,10 +487,16 @@ body {
         setTimeout(async () => {
           analyzeBtn.disabled = true;
           analyzeBtn.textContent = "Analyzing...";
+          progressEl.classList.add("visible");
           
           try {
-            const result = await analyzeCssUsage(cssInput.value, htmlInput.value);
+            const result = await analyzeCssUsage(cssInput.value, htmlInput.value, (current, total) => {
+              const percent = Math.round((current / total) * 100);
+              progressEl.textContent = `Processing: ${percent}% (${current}/${total} rules)`;
+            });
             resultOutput.value = result || "/* No applied CSS rules detected */";
+            progressEl.textContent = "Analysis complete!";
+            setTimeout(() => progressEl.classList.remove("visible"), 2000);
           } finally {
             analyzeBtn.disabled = false;
             analyzeBtn.textContent = "Analyze";
