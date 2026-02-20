@@ -372,6 +372,43 @@
         const resultOutput = document.getElementById("result-output");
         const copyBtn = document.getElementById("copy-btn");
 
+        // Set example content
+        cssInput.value = `* {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #f0f0f0;
+}
+
+.container {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.title {
+  color: #333;
+  font-size: 24px;
+}
+
+#header {
+  background: #007bff;
+  padding: 20px;
+}
+
+.unused-class {
+  color: red;
+}`;
+
+        htmlInput.value = `<div class="container">
+  <div id="header">
+    <h1 class="title">Hello World</h1>
+  </div>
+  <p>Welcome to the CSS analyzer.</p>
+</div>`;
+
         analyzeBtn.addEventListener("click", async () => {
           const cssText = cssInput.value;
           const htmlText = htmlInput.value;
@@ -398,6 +435,20 @@
             console.error("Clipboard error:", e);
           }
         });
+
+        // Run initial analysis with example data
+        setTimeout(async () => {
+          analyzeBtn.disabled = true;
+          analyzeBtn.textContent = "Analyzing...";
+          
+          try {
+            const result = await analyzeCssUsage(cssInput.value, htmlInput.value);
+            resultOutput.value = result || "/* No applied CSS rules detected */";
+          } finally {
+            analyzeBtn.disabled = false;
+            analyzeBtn.textContent = "Analyze";
+          }
+        }, 100);
       }
 
       document.addEventListener("DOMContentLoaded", setup);
